@@ -1,6 +1,7 @@
 import { compare } from "./replay.mjs";
 import { scenarios } from "./scenarios.mjs";
 import { importProbes } from "./probes.mjs";
+import { createPlayer } from "./player.mjs";
 
 const lab = document.querySelector("#lab");
 const labels = {
@@ -40,6 +41,8 @@ lab.innerHTML = `
   }
   @media (prefers-reduced-motion:reduce) { #lab .rr-fill { transition:none; } }
 </style>
+<section id="rr-player" aria-label="封包來回與路徑選擇"></section>
+<details id="rr-analysis" open><summary>進階實驗　·　比較六種策略、改變網路或匯入資料</summary>
 <div class="workspace rr-grid">
   <section class="panel">
     <div class="row">
@@ -83,7 +86,7 @@ lab.innerHTML = `
     <div class="rr-actions"><button type="button" data-limit="4">4 ms</button><button type="button" data-limit="10">10 ms</button></div>
     <small class="muted">範例會重設情境與切路成本。</small>
   </aside>
-</div>`;
+</div></details>`;
 
 const byId = id => lab.querySelector("#rr-" + id);
 const scenario = byId("scenario"), deadline = byId("limit"), cost = byId("cost");
@@ -97,12 +100,19 @@ for (const [key, name] of Object.entries(labels)) {
   rows.set(key, row);
 }
 
+const player = createPlayer(byId("player"), limit => {
+  scenario.value = "persistent";
+  cost.value = "0";
+  deadline.value = limit;
+  render();
+});
 let imported;
 function render() {
   const trace = scenario.value === "imported" ? imported : null;
   const windows = trace ? trace.windows : scenarios[scenario.value];
   const limit = deadline.valueAsNumber, switchMs = cost.valueAsNumber;
   const stats = compare(windows, { limit, switchMs });
+  player.configure(windows, { limit, switchMs, source: trace?.source ?? scenario.value });
   const minimum = Math.min(...stats.map(x => x.missPct));
   const maximum = Math.max(...stats.map(x => x.missPct));
   const scale = [1, 5, 10, 20, 40, 60, 80, 100].find(x => x >= maximum);

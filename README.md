@@ -23,6 +23,18 @@ Arguments are the strict deadline in milliseconds, a switch pause in millisecond
 
 ## Experiment
 
+The animated lesson starts on B. The two dots illustrate one round trip at each
+path's previous-window p95, with time slowed to fit the screen. The dots are
+illustrations of the statistic. On a missing reply, the dot disappears and the
+importer applies a 161 ms penalty. The grid then shows the next batch in sample
+order. Only the selected path incurs a switch pause. The other grid shows raw
+probe values. Use pause, replay, skip or the batch arrows to inspect one decision
+at a time. With reduced motion enabled the player opens on the result.
+
+Try the 10 ms example, change to 4 ms, then select the miss-rate policy.
+The example buttons restore the persistent scenario and zero switch cost.
+The chart below the lesson combines both starting paths.
+
 A steady link has 50 samples at 2 ms and 50 at 6 ms. A spiky one has 90 at 2 ms and 10 at 22 ms. Both average 4 ms with a best of 2 ms. Their nearest-rank p95 values are 6 and 22 ms. The first window warms up the estimator. Before each new window, select a path from earlier probes. Stay on ties. Start once on each path, pool individual observations and report switches per run. A switch pause only charges the first observation on the new path. This is a sensitivity check with a fixed sample order.
 
 | Scenario | Best so far | Last-window p95 | Last-window miss rate |

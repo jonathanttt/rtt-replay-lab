@@ -1,0 +1,31 @@
+# RTT Replay Lab
+
+Can the same minimum and average RTT hide a deadline problem? Run deterministic two-path experiments with Node.js 22. No dependencies, network traffic or installations.
+
+```sh
+node --test
+node run.mjs
+node run.mjs 4 20
+node run.mjs 10 0 trace.json
+```
+
+Arguments are the strict deadline in milliseconds, a switch pause in milliseconds and an optional JSON file. A tiny valid file is `[[[2,6],[2,22]],[[3,5],[2,24]]]`. Each window contains two equal-length arrays of positive RTT samples in ms. Both paths are observable throughout. Missing data and timeouts require a separate model. Do not silently remove them from live traces.
+
+## Experiment
+
+A steady link has 50 samples at 2 ms and 50 at 6 ms. A spiky one has 90 at 2 ms and 10 at 22 ms. Both average 4 ms with a best of 2 ms. Their nearest-rank p95 values are 6 and 22 ms. The first window warms up the estimator. Before each new window, select a path from earlier probes. Stay on ties. Start once on each path, pool individual observations and report switches per run. A switch pause only charges the first observation on the new path. This is a sensitivity check with a fixed sample order.
+
+| Scenario | Best so far | Last-window p95 | Last-window miss rate |
+|---|---:|---:|---:|
+| Identical paths | 0% | 0% | 0% |
+| Persistent difference | 5% | 0% | 0% |
+| Alternating winner | 5% | 10% | 10% |
+| Rare 202 ms spike | 0.5% | 1% | 0% |
+
+Cells give the fraction above 10 ms with no switch pause. Also compare fixed routing, recent minimum and recent mean. Try a 4 ms deadline. On the persistent case p95 now misses 50% while recent miss rate misses 10%. At 1% spikes even p99 can hide a problem.
+
+## Boundaries
+
+This isolates signal choice using synthetic RTT. It does not measure packet jitter directly, run an LLM, reproduce an entire scheduler or prove a deployment win. A stage transfer can involve payload serialization, queueing, retransmission and compute. A future test should record actual per-stage completion and inter-token latency with fixed model, context, load and concurrency. Compare with [C3](https://www.usenix.org/conference/nsdi15/technical-sessions/presentation/suresh) and [Tower Peak EWMA](https://docs.rs/tower/latest/src/tower/load/peak_ewma.rs.html) when request load is available.
+
+Motivation came from reading [Mesh-LLM's peer RTT update](https://github.com/Mesh-LLM/mesh-llm/blob/a0337fbd0c5387b98a3f747047a51c03f90c838b/mesh/crates/mesh-llm-host-runtime/src/mesh/node.rs#L1251-L1278) and the [Skippy network estimate](https://github.com/Mesh-LLM/skippy/blob/0888ca19a3d8d6bcd11e85879ba5dbdbce8d3599/crates/skippy-coordinator/src/topology.rs#L656-L662). This implementation stands alone.

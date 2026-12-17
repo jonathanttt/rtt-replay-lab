@@ -1,5 +1,13 @@
 # RTT Replay Lab
 
+## Import a measured trace
+
+Run `node capture.mjs probes.json` in [Multi-NIC Path Selector](https://github.com/jonathanttt/multi-nic-path-selector) for real UDP loopback exchanges with synthetic delay and missing replies. The capture CLI also accepts an explicit private LAN configuration. Select the exported file in this demo or the [integrated lab](https://jonathanttt.github.io/compute-lab-integration/). The browser reads the file locally. The raw CLI window format below remains separate.
+
+This importer accepts 18–200 rows of `compute-lab.probes.v1` in up to 128 KiB. It compares Ethernet and Wi-Fi only. Six consecutive rounds form one window. Only complete windows count. The page reports excluded trailing rounds, per-path missing replies and how many zero readings were raised to 0.001 ms. The first window warms up the policies. A path with no valid replies in all complete windows could be absent or disconnected, so the comparison is rejected.
+
+For this replay only, each missing reply becomes a **161 ms penalty** beyond both the capture timeout and the browser's 1–25 ms deadline range. It affects the next decision and counts as a miss when selected for scoring. No missing reply is silently dropped or attributed to a specific cause. With six observations the nearest-rank p95 equals the maximum, including penalties. Compare policy miss rates rather than interpreting these penalty-adjusted values as physical latency.
+
 **[Open the interactive demo ↗](https://jonathanttt.github.io/rtt-replay-lab/)** · Runs locally in your browser using the same model as the CLI. No setup required.
 
 Can the same minimum and average RTT hide a deadline problem? Run deterministic two-path experiments with Node.js 22. No dependencies, network traffic or installations.

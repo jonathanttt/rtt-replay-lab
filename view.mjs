@@ -1,5 +1,6 @@
 import { compare } from "./replay.mjs";
 import { scenarios } from "./scenarios.mjs";
+import { importProbes } from "./probes.mjs";
 
 const lab = document.querySelector("#lab");
 const labels = {
@@ -42,7 +43,7 @@ lab.innerHTML = `
 <div class="workspace rr-grid">
   <section class="panel">
     <div class="row">
-      <div><div class="eyebrow">合成 RTT · 雙路回放</div><h2>六種選路策略的超標率</h2></div>
+      <div><div class="eyebrow" id="rr-source">合成 RTT · 雙路回放</div><h2>六種選路策略的超標率</h2></div>
       <div><div class="muted rr-info">最低超標率</div><div class="metric rr-kpi" id="rr-best"></div></div>
     </div>
     <p id="rr-description" class="muted rr-info"></p>
@@ -55,15 +56,21 @@ lab.innerHTML = `
   </section>
   <aside class="panel stack">
     <h2>調整條件</h2>
-    <label class="rr-setting">合成情境
+    <label class="rr-setting">回放情境
       <select id="rr-scenario">
         <option value="persistent">穩定分布與反覆尖峰</option>
         <option value="reversal">尾端延遲反轉</option>
         <option value="alternating">逐窗交替</option>
         <option value="rare">1% 極端尖峰</option>
         <option value="control">相同路徑對照組</option>
+        <option value="imported" id="rr-imported" disabled>本機匯入</option>
       </select>
     </label>
+    <label class="rr-setting">匯入第 4 個實驗的 probes.json
+      <input type="file" accept=".json" id="rr-upload" style="min-width:0">
+    </label>
+    <small id="rr-report" role="status">檔案由瀏覽器讀取，不上傳。只比較 Ethernet 和 Wi-Fi。</small>
+    <a href="https://jonathanttt.github.io/compute-lab-integration/">整合實驗 ↗</a>
     <label class="rr-setting"><span class="row">Deadline <output id="rr-limit-val" for="rr-limit"></output></span>
       <input type="range" id="rr-limit" min="1" max="25" value="10" step="1">
     </label>
@@ -90,8 +97,10 @@ for (const [key, name] of Object.entries(labels)) {
   rows.set(key, row);
 }
 
+let imported;
 function render() {
-  const windows = scenarios[scenario.value];
+  const trace = scenario.value === "imported" ? imported : null;
+  const windows = trace ? trace.windows : scenarios[scenario.value];
   const limit = deadline.valueAsNumber, switchMs = cost.valueAsNumber;
   const stats = compare(windows, { limit, switchMs });
   const minimum = Math.min(...stats.map(x => x.missPct));
@@ -100,7 +109,10 @@ function render() {
   byId("limit-val").textContent = limit + " ms";
   byId("cost-val").textContent = switchMs + " ms";
   byId("best").textContent = minimum + "%";
-  byId("description").textContent = descriptions[scenario.value];
+  byId("source").textContent = trace ? (trace.source==="lan"?"LAN 探測":"回環 UDP · 注入延遲") : "合成 RTT · 雙路回放";
+  byId("description").textContent = trace
+    ? "完整窗採用 "+trace.used+" 輪。A Ethernet 未回覆 "+trace.missing[0]+" 次，B Wi-Fi 未回覆 "+trace.missing[1]+" 次。末尾不足一窗略過 "+trace.tail+" 輪。未回覆以 161 ms 罰分計入超標，這不是實測 RTT。"+trace.zero+" 筆零值以 0.001 ms 處理。中繼不參與比較。"
+    : descriptions[scenario.value];
   lab.querySelector(".rr-axis").replaceChildren(...[0, 1, 2, 3, 4].map(i => {
     const tick = document.createElement("span");
     tick.textContent = i * scale / 4 + "%";
@@ -125,9 +137,33 @@ function render() {
       ? "A 的 6 ms 都在期限內，B 的 22 ms 尖峰仍會超標。"
       : "近期 p95 策略平均每次回放切路 " + p95.switchesPerRun + " 次。";
   byId("result").textContent = "近期 p95 與固定路徑相比，超標率" + gap + "。" + insight;
-  byId("note").textContent = "每窗 100 筆。依前窗資料選下一窗，同分留在原路。分別從 A、B 起跑，合併 " +
-    (windows.length - 1) * 200 + " 筆評分。圖軸自動縮放。僅模擬單跳延遲，未執行模型推論。";
+  const width = windows[0][0].length;
+  byId("note").textContent = "每窗 " + width + " 筆。首窗暖機，依前窗資料選下一窗，同分留在原路。分別從 A、B 起跑，合併 " +
+    (windows.length - 1) * 2 * width + " 筆評分。圖軸自動縮放。未執行模型推論。" +
+    (trace ? "六筆的 p95 等於最大值，含逾時罰分。" : "");
 }
+
+byId("upload").onchange=async e=>{
+  const file=e.target.files[0];
+  if(!file)return;
+  e.target.disabled=true;
+  try {
+    if(file.size>128*1024)throw Error("檔案超過 128 KiB。");
+    imported=importProbes(JSON.parse(await file.text()));
+    byId("imported").disabled=false;
+    scenario.value="imported";
+    byId("report").textContent="已匯入 "+imported.windows.length+" 個完整窗，僅在本頁使用。";
+  } catch(error){
+    imported=null;
+    byId("imported").disabled=true;
+    scenario.value="persistent";
+    byId("report").textContent=(error instanceof SyntaxError?"JSON 格式錯誤。":error.message)+" 已切回合成情境。";
+  } finally {
+    e.target.value="";
+    e.target.disabled=false;
+    render();
+  }
+};
 
 for (const field of [scenario, deadline, cost]) field.addEventListener("input", render);
 for (const button of lab.querySelectorAll("[data-limit]")) {

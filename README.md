@@ -1,5 +1,7 @@
 # RTT Replay Lab
 
+**[Open the interactive demo ↗](https://jonathanttt.github.io/rtt-replay-lab/)** · Runs locally in your browser using the same model as the CLI. No setup required.
+
 Can the same minimum and average RTT hide a deadline problem? Run deterministic two-path experiments with Node.js 22. No dependencies, network traffic or installations.
 
 ```sh

@@ -76,12 +76,12 @@ export function createPlayer(root, setExample) {
     prev.disabled = !index;
     next.disabled = index === frames.length - 1;
     all("[data-rule]").forEach(b => b.setAttribute("aria-pressed", String(b.dataset.rule === policy)));
-    all("[data-demo]").forEach(b => b.setAttribute("aria-pressed", String(source === "persistent" && switchMs === 0 && +b.dataset.demo === limit)));
+    all("[data-demo]").forEach(b => b.setAttribute("aria-pressed", String(+b.dataset.demo === limit)));
     const rank = Math.ceil(f.prior[0].total * 0.95);
     find(".rr-help").textContent = "每條路各測 " + f.prior[0].total + " 次，由快到慢排，第 " + rank +
       " 筆就是 p95。動畫用這個時間示範一次來回。這趟從 B 起跑，下方統計合併從 A、B 起跑的兩趟。" +
       (imported ? " A 代表有線，B 代表 Wi-Fi。未回覆以 161 ms 計分。" : "") +
-      " 上方期限按鈕會回到預設情境，切路成本歸零。";
+      (switchMs ? " 切路時第一筆多等 " + ms(switchMs) + "。" : "");
     positions = cards.map((card,i) => {
       const xs = i === f.path ? f.charged : windows[f.t][i];
       const grid = card.querySelector(".rr-cells");
@@ -125,6 +125,8 @@ export function createPlayer(root, setExample) {
         (policy === "recentP95" ? "試按「看超標率」，讓系統直接比較有幾筆來不及。" : "這次走 B，比走 A 少 40 筆超時。");
     }
     if(f.switched && options.switchMs) return intro + "已計入第一筆切路成本，另一條路顯示原始探測值。";
+    if(options.source === "control")return intro + "兩路分數相同，所以保留原路，不用多花時間換路。";
+    if(options.source === "rare" && options.limit >= 6)return intro + "B 的第 95 筆只要 2 ms，第 100 筆卻要 202 ms。只看 p95 會漏掉那一次超時。";
     return intro + "同期 " + pathName(alternative) + " 的原始探測有 " + other + " 筆超時。" +
       (other < f.misses ? "上一批的優勢沒能延續到這一批。" : "只用上一批資料做選擇。");
   }
@@ -204,7 +206,9 @@ export function createPlayer(root, setExample) {
   };
   return {
     configure(data, settings) {
-      windows = data; options = settings; index = 0;
+      const changed = data !== windows;
+      windows = data; options = settings;
+      if(changed) index = settings.source === "reversal" ? data.length-2 : 0;
       prepare();
     }
   };

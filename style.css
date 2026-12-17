@@ -53,10 +53,16 @@ footer.wrap{font-size:13px;color:var(--muted);padding:24px 0 34px}
 .mast nav a span{margin-right:5px}
 @media(max-width:1120px){.mast nav{order:3;max-width:none;flex:0 0 100%;width:100%}.mast{min-height:0}}
 @media(max-width:840px){.mast nav{grid-template-columns:repeat(4,minmax(0,1fr));gap:3px}.mast nav a{font-size:13px;padding:8px 1px}.mast nav a span{display:inline}}
-@media(max-width:420px){.mast nav a{font-size:12px}.mast nav a span{display:none}}
+@media(max-width:420px){.mast nav a{font-size:12px}.mast nav a span{display:inline;font-size:10px;margin-right:3px}}
+@media(max-width:355px){.mast nav a{flex-direction:column;line-height:1.3;gap:2px}.mast nav a span{margin:0}}
 @media(pointer:coarse){.mast nav a{min-height:42px}}
 
 /* Packet replay */
+.rr-case-bar{display:flex;flex-wrap:wrap;gap:7px;align-items:center}
+.rr-case-bar strong{font-size:14px;margin-right:6px}
+.rr-case-bar button{padding:7px 12px}
+#rr-story{margin:10px 0 14px;font-size:15px;line-height:1.65;color:#365863}
+@media(max-width:520px){.rr-case-bar{gap:5px}.rr-case-bar button{padding:6px 9px;font-size:13px}#rr-story{font-size:14px;margin:8px 0 11px}}
 .intro{padding:22px 0 18px}
 .intro h1{font-size:clamp(26px,3.7vw,38px)}
 #rr-player{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:16px}

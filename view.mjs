@@ -41,6 +41,17 @@ lab.innerHTML = `
   }
   @media (prefers-reduced-motion:reduce) { #lab .rr-fill { transition:none; } }
 </style>
+<section id="rr-cases" aria-label="情境選擇">
+  <div class="rr-case-bar"><strong>選情境</strong>
+    <button data-example="persistent">B 偶爾變慢</button>
+    <button data-example="reversal">最後一批反轉</button>
+    <button data-example="alternating">輪流變慢</button>
+    <button data-example="rare">百次慢一次</button>
+    <button data-example="control">兩路都一樣</button>
+    <button data-example="imported" hidden>匯入的紀錄</button>
+  </div>
+  <p id="rr-story"></p>
+</section>
 <section id="rr-player" aria-label="封包來回與路徑選擇"></section>
 <details id="rr-analysis" open><summary>進階實驗　·　比較六種策略、改變網路或匯入資料</summary>
 <div class="workspace rr-grid">
@@ -101,17 +112,33 @@ for (const [key, name] of Object.entries(labels)) {
 }
 
 const player = createPlayer(byId("player"), limit => {
-  scenario.value = "persistent";
-  cost.value = "0";
   deadline.value = limit;
   render();
 });
+const explanations = {
+  persistent:"一台電腦可以走 A 或 B 連到同一台伺服器。兩路平均都要 4 ms。A 最慢 6 ms，B 每 100 筆有 10 筆要等 22 ms。試著把期限從 10 ms 改到 4 ms。",
+  reversal:"前兩批兩路相同，第 3、4 批 B 偶爾變慢，第 5 批卻換成 A 變慢。先看第 4 批怎麼決定第 5 批，再回上一批比較。",
+  alternating:"第 1 批 B 比較容易突然變慢，第 2 批換成 A，第 3 批又換回 B。按下一批，看根據上一批選路會不會每次都慢一步。",
+  rare:"B 有 99 筆只要 2 ms，唯一慢的那筆卻要 202 ms。第 95 筆仍然很快。試著比較「看 p95」和「看超標率」。",
+  control:"A、B 每批的 100 筆完全一樣，兩路各有一半要 2 ms、一半要 6 ms。看看系統遇到同分時，會不會白白換路。",
+  imported:"用你匯入的有線和 Wi-Fi 探測值，每 6 輪一批。缺少回覆的探測記為 161 ms 罰分。"
+};
+const examples=lab.querySelectorAll("[data-example]");
+for (const button of examples) button.onclick=()=>{
+  scenario.value=button.dataset.example;
+  render();
+};
 let imported;
 function render() {
   const trace = scenario.value === "imported" ? imported : null;
   const windows = trace ? trace.windows : scenarios[scenario.value];
   const limit = deadline.valueAsNumber, switchMs = cost.valueAsNumber;
   const stats = compare(windows, { limit, switchMs });
+  byId("story").textContent=explanations[scenario.value];
+  for (const b of examples) {
+    b.hidden=b.dataset.example==="imported" && !imported;
+    b.setAttribute("aria-pressed",String(b.dataset.example===scenario.value));
+  }
   player.configure(windows, { limit, switchMs, source: trace?.source ?? scenario.value });
   const minimum = Math.min(...stats.map(x => x.missPct));
   const maximum = Math.max(...stats.map(x => x.missPct));

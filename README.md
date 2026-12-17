@@ -32,7 +32,10 @@ probe values. Use pause, replay, skip or the batch arrows to inspect one decisio
 at a time. With reduced motion enabled the player opens on the result.
 
 Try the 10 ms example, change to 4 ms, then select the miss-rate policy.
-The example buttons restore the persistent scenario and zero switch cost.
+The top row offers five named scenarios with explanations. The reversal opens
+at its final change. The lesson's deadline controls preserve the scenario and
+batch. The advanced chart's example buttons restore the persistent scenario
+and zero switch cost.
 The chart below the lesson combines both starting paths.
 
 A steady link has 50 samples at 2 ms and 50 at 6 ms. A spiky one has 90 at 2 ms and 10 at 22 ms. Both average 4 ms with a best of 2 ms. Their nearest-rank p95 values are 6 and 22 ms. The first window warms up the estimator. Before each new window, select a path from earlier probes. Stay on ties. Start once on each path, pool individual observations and report switches per run. A switch pause only charges the first observation on the new path. This is a sensitivity check with a fixed sample order.

@@ -1,5 +1,9 @@
 # RTT Replay Lab
 
+**Compute Lab 01 / 09** · [Open demo](https://jonathanttt.github.io/rtt-replay-lab/) · [All labs](https://github.com/jonathanttt/compute-lab-integration#lab-directory) · [02 Desktop lending →](https://github.com/jonathanttt/desktop-lending-guard)
+
+How often does a good average hide a slow reply?
+
 ## Import a measured trace
 
 Run `node capture.mjs probes.json` in [Multi-NIC Path Selector](https://github.com/jonathanttt/multi-nic-path-selector) for real UDP loopback exchanges with synthetic delay and missing replies. The capture CLI also accepts an explicit private LAN configuration. Select the exported file in this demo or the [integrated lab](https://jonathanttt.github.io/compute-lab-integration/). The browser reads the file locally. The raw CLI window format below remains separate.
